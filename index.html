@@ -1,0 +1,2789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interview Analyzer - Master Your Interviews</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- TensorFlow.js for Face Emotion Detection -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@2.0.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-landmarks-detection@0.0.2/dist/face-landmarks-detection.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #a5b4fc;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --light: #f9fafb;
+            --gray: #6b7280;
+            --gray-light: #e5e7eb;
+            --border: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); }
+            to { transform: translateY(0); }
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-logo i {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            transition: width 0.3s;
+        }
+
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            width: 100%;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #0ea271;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-large {
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 80px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveBackground 20s linear infinite;
+        }
+
+        @keyframes moveBackground {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-50px, -50px); }
+        }
+
+        .hero-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-content {
+            color: white;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+            animation: fadeInUp 1s ease;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #fff 0%, #e0e7ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+            animation: fadeInUp 1s ease 0.2s both;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            animation: fadeInUp 1s ease 0.4s both;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 3rem;
+            animation: fadeInUp 1s ease 0.6s both;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 2rem;
+            font-weight: 800;
+            color: white;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .hero-image {
+            position: relative;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .floating-card {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            color: var(--dark);
+            animation: float 3s ease-in-out infinite;
+            z-index: 2;
+        }
+
+        .floating-card:nth-child(1) {
+            top: 10%;
+            left: -10%;
+            animation-delay: 0s;
+        }
+
+        .floating-card:nth-child(2) {
+            bottom: 20%;
+            right: -5%;
+            animation-delay: 1s;
+        }
+
+        .floating-card:nth-child(3) {
+            top: 50%;
+            left: -15%;
+            animation-delay: 2s;
+        }
+
+        .floating-card i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .hero-img {
+            width: 100%;
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Features Section */
+        .features {
+            padding: 80px 0;
+            background: white;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: var(--gray);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-light);
+        }
+
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 1.5rem;
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feature-icon i {
+            font-size: 2rem;
+            color: white;
+        }
+
+        .feature-card h3 {
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .feature-card p {
+            color: var(--gray);
+        }
+
+        /* How It Works */
+        .how-it-works {
+            padding: 80px 0;
+            background: var(--light);
+        }
+
+        .steps-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 3rem;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            flex-grow: 1;
+        }
+
+        .step-content h3 {
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        /* Interview Panel */
+        .interview-panel {
+            padding: 80px 0;
+            background: white;
+        }
+
+        .panel-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .panel-header h2 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .panel-header p {
+            color: var(--gray);
+        }
+
+        .panel-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .upload-section {
+            background: var(--light);
+            border-radius: 16px;
+            padding: 2rem;
+        }
+
+        .upload-area {
+            border: 3px dashed var(--primary);
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            background: rgba(99, 102, 241, 0.05);
+            border-color: var(--secondary);
+        }
+
+        .upload-area i {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .upload-area h3 {
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-area p {
+            color: var(--gray);
+            margin-bottom: 1rem;
+        }
+
+        .sample-resume {
+            text-align: center;
+        }
+
+        .camera-preview {
+            background: var(--dark);
+            border-radius: 16px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            position: relative;
+        }
+
+        .camera-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        }
+
+        .camera-placeholder i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .camera-placeholder p {
+            margin-bottom: 1rem;
+            opacity: 0.7;
+        }
+
+        .interview-controls {
+            grid-column: span 2;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 2rem;
+            align-items: center;
+            background: var(--light);
+            border-radius: 16px;
+            padding: 2rem;
+        }
+
+        .status-panel {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .status-item span:first-child {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .status-badge.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .status-badge.warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .status-badge.danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        /* Do's and Don'ts Section */
+        .tips-section {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            color: white;
+            margin-top: 1rem;
+        }
+
+        .tips-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .tips-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .dos-section, .donts-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .section-heading i {
+            font-size: 1.5rem;
+        }
+
+        .dos-section .section-heading i {
+            color: #10b981;
+        }
+
+        .donts-section .section-heading i {
+            color: #ef4444;
+        }
+
+        .tips-list {
+            list-style: none;
+        }
+
+        .tips-list li {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+
+        .tips-list li i {
+            width: 20px;
+        }
+
+        .dos-list li i {
+            color: #10b981;
+        }
+
+        .donts-list li i {
+            color: #ef4444;
+        }
+
+        .tips-list li span {
+            flex: 1;
+        }
+
+        .tip-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .tip-badge.important {
+            background: #f59e0b;
+            color: #000;
+        }
+
+        /* Emotion Display */
+        .emotion-display {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            padding: 1rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            margin-top: 1rem;
+        }
+
+        .emotion-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .emotion-item i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .emotion-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .emotion-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .emotion-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            margin-top: 0.5rem;
+        }
+
+        .emotion-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .emotion-fill.happy { background: #10b981; }
+        .emotion-fill.sad { background: #6366f1; }
+        .emotion-fill.nervous { background: #f59e0b; }
+
+        /* Results Section */
+        .results-section {
+            padding: 80px 0;
+            background: var(--light);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .results-header h2 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .score-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .score-card.overall {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+
+        .score-card h3 {
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            animation: spin 2s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .score-number {
+            font-size: 3rem;
+            font-weight: 700;
+        }
+
+        .questions-breakdown {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .questions-breakdown h3 {
+            margin-bottom: 1.5rem;
+            color: var(--dark);
+        }
+
+        .questions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .question-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--light);
+            border-radius: 8px;
+        }
+
+        .question-score {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .assessment-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .assessment-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .recommendation-text {
+            color: var(--gray);
+        }
+
+        /* Testimonials */
+        .testimonials {
+            padding: 80px 0;
+            background: white;
+        }
+
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .testimonial-card {
+            background: var(--light);
+            padding: 2rem;
+            border-radius: 16px;
+            transition: all 0.3s;
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .testimonial-content {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .testimonial-content i {
+            font-size: 2rem;
+            color: var(--primary);
+            opacity: 0.3;
+            margin-bottom: 1rem;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .testimonial-author img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .testimonial-author h4 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .testimonial-author p {
+            font-size: 0.85rem;
+            color: var(--gray);
+        }
+
+        /* Pricing */
+        .pricing {
+            padding: 80px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .pricing .section-title {
+            color: white;
+            -webkit-text-fill-color: white;
+        }
+
+        .pricing .section-subtitle {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .pricing-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .pricing-card.popular {
+            transform: scale(1.05);
+            border: 2px solid var(--primary);
+        }
+
+        .popular-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 0.25rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .price {
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 1rem 0;
+            color: var(--primary);
+        }
+
+        .price span {
+            font-size: 1rem;
+            color: var(--gray);
+        }
+
+        .features-list {
+            list-style: none;
+            margin: 2rem 0;
+            text-align: left;
+        }
+
+        .features-list li {
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .features-list i {
+            width: 20px;
+        }
+
+        .features-list .fa-check {
+            color: var(--success);
+        }
+
+        .features-list .fa-times {
+            color: var(--danger);
+        }
+
+        .features-list .disabled {
+            opacity: 0.5;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--dark);
+            color: white;
+            padding: 60px 0 20px;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h4 {
+            margin-bottom: 1.5rem;
+            color: white;
+        }
+
+        .footer-section p {
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 1rem;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-links a {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.2rem;
+            transition: color 0.3s;
+        }
+
+        .social-links a:hover {
+            color: white;
+        }
+
+        .footer-section ul {
+            list-style: none;
+        }
+
+        .footer-section ul li {
+            margin-bottom: 0.75rem;
+        }
+
+        .footer-section ul li a {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-section ul li a:hover {
+            color: white;
+        }
+
+        .footer-section ul li i {
+            margin-right: 0.5rem;
+            color: var(--primary);
+        }
+
+        .footer-bottom {
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+        }
+
+        .footer-legal {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .footer-legal a {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-legal a:hover {
+            color: white;
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray);
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: var(--dark);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 1.5rem;
+            color: var(--dark);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .modal-footer {
+            margin-top: 1rem;
+            text-align: center;
+            color: var(--gray);
+        }
+
+        .modal-footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .modal-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--gray-light);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Current Question Display */
+        .current-question {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 500;
+            box-shadow: var(--shadow);
+            grid-column: span 2;
+        }
+
+        .listening-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            margin-top: 1rem;
+        }
+
+        .listening-indicator i {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .answer-preview {
+            background: var(--light);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            max-height: 100px;
+            overflow-y: auto;
+            font-size: 0.95rem;
+            border-left: 3px solid var(--primary);
+            color: var(--dark);
+            text-align: left;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav-menu {
+                display: none;
+            }
+
+            .hero-container {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .hero-stats {
+                justify-content: center;
+            }
+
+            .panel-container {
+                grid-template-columns: 1fr;
+            }
+
+            .interview-controls {
+                grid-template-columns: 1fr;
+            }
+
+            .status-panel {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .tips-container {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-content {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-bottom {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .footer-legal {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-robot"></i>
+                <span>AI Interview Analyzer</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#home" class="nav-link active">Home</a>
+                <a href="#features" class="nav-link">Features</a>
+                <a href="#how-it-works" class="nav-link">How It Works</a>
+                <a href="#pricing" class="nav-link">Pricing</a>
+                <a href="#contact" class="nav-link">Contact</a>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-outline" onclick="showLoginModal()">Login</button>
+                <button class="btn btn-primary" onclick="showRegisterModal()">Sign Up</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-container">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    Master Your Interviews with 
+                    <span class="gradient-text">AI-Powered Analysis</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Upload your resume, practice with smart AI interviews, and get instant feedback on your performance. 
+                    Improve your communication skills and ace your next interview with personalized insights.
+                </p>
+                <div class="hero-buttons">
+                    <button class="btn btn-primary btn-large" onclick="document.getElementById('interview-panel').scrollIntoView({behavior: 'smooth'})">
+                        <i class="fas fa-play"></i> Start Free Interview
+                    </button>
+                    <button class="btn btn-outline btn-large" onclick="watchDemo()">
+                        <i class="fas fa-eye"></i> Watch Demo
+                    </button>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <span class="stat-number">10k+</span>
+                        <span class="stat-label">Interviews Conducted</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">95%</span>
+                        <span class="stat-label">Success Rate</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">4.8/5</span>
+                        <span class="stat-label">User Rating</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="floating-card">
+                    <i class="fas fa-microphone"></i>
+                    <span>Voice Analysis</span>
+                </div>
+                <div class="floating-card">
+                    <i class="fas fa-face-smile"></i>
+                    <span>Face Tracking</span>
+                </div>
+                <div class="floating-card">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Performance Score</span>
+                </div>
+                <img src="https://images.unsplash.com/photo-1573164713988-8665fc963095?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="AI Interview" class="hero-img">
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Powerful Features for Interview Success</h2>
+                <p class="section-subtitle">Everything you need to prepare for your next interview</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                    <h3>Resume Analysis</h3>
+                    <p>Upload your resume and our AI extracts skills, experience, and projects to generate personalized questions.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-microphone-alt"></i>
+                    </div>
+                    <h3>Voice Recognition</h3>
+                    <p>Advanced speech-to-text technology captures your answers with high accuracy and clarity.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <h3>Face Engagement</h3>
+                    <p>Camera tracks your facial expressions and engagement during the interview for confidence analysis.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3>AI Question Generation</h3>
+                    <p>Smart algorithms create relevant questions based on your specific background and experience.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                    <h3>Performance Analytics</h3>
+                    <p>Detailed scores and feedback on each answer with personalized improvement suggestions.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-file-pdf"></i>
+                    </div>
+                    <h3>Comprehensive Reports</h3>
+                    <p>Download detailed interview reports with question-by-question analysis and recommendations.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="how-it-works">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">How It Works</h2>
+                <p class="section-subtitle">Three simple steps to interview success</p>
+            </div>
+            <div class="steps-container">
+                <div class="step-item">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>Upload Your Resume</h3>
+                        <p>Upload your resume in TXT format. Our AI analyzes your skills, experience, and projects to create a personalized interview experience.</p>
+                    </div>
+                </div>
+                <div class="step-item">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>Practice with AI Interview</h3>
+                        <p>Answer personalized questions verbally. Our system records and analyzes your responses.</p>
+                    </div>
+                </div>
+                <div class="step-item">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>Get Detailed Feedback</h3>
+                        <p>Receive final scores, feedback, and a comprehensive report to identify strengths and areas for improvement.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interview Panel Section -->
+    <section id="interview-panel" class="interview-panel">
+        <div class="container">
+            <div class="panel-header">
+                <h2>Start Your Interview Practice</h2>
+                <p>Upload your resume and begin your AI interview session</p>
+            </div>
+            <div class="panel-container">
+                <div class="upload-section">
+                    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h3>Drag & Drop Your Resume</h3>
+                        <p>Supports: .txt (Max 5MB)</p>
+                        <input type="file" id="fileInput" accept=".txt" hidden>
+                        <button class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+                            Browse Files
+                        </button>
+                    </div>
+                    <div class="sample-resume">
+                        <p>Don't have a resume?</p>
+                        <button class="btn btn-outline" onclick="loadSampleResume()">
+                            <i class="fas fa-file"></i> Use Sample Resume
+                        </button>
+                    </div>
+                    <div id="fileInfo" style="margin-top: 1rem; display: none;">
+                        <p><i class="fas fa-check-circle" style="color: var(--success);"></i> <span id="fileName"></span></p>
+                    </div>
+                </div>
+                
+                <div class="camera-preview" id="cameraPreview">
+                    <div class="camera-placeholder" id="cameraPlaceholder">
+                        <i class="fas fa-camera"></i>
+                        <p>Camera feed will appear here</p>
+                        <button class="btn btn-primary" onclick="startCamera()">
+                            <i class="fas fa-play"></i> Start Camera
+                        </button>
+                    </div>
+                    <video id="cameraFeed" style="width: 100%; height: 100%; object-fit: cover; display: none;" autoplay></video>
+                </div>
+                
+                <div class="interview-controls">
+                    <div class="status-panel">
+                        <div class="status-item">
+                            <span>Resume:</span>
+                            <span class="status-badge" id="resumeStatus">Not Loaded</span>
+                        </div>
+                        <div class="status-item">
+                            <span>Camera:</span>
+                            <span class="status-badge" id="cameraStatus">Off</span>
+                        </div>
+                        <div class="status-item">
+                            <span>Microphone:</span>
+                            <span class="status-badge" id="micStatus">Off</span>
+                        </div>
+                        <div class="status-item">
+                            <span>Interview:</span>
+                            <span class="status-badge" id="interviewStatus">Not Started</span>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="loadResume()" id="loadResumeBtn">
+                            <i class="fas fa-upload"></i> Load Resume
+                        </button>
+                        <button class="btn btn-success" onclick="startInterviewSession()" id="startInterviewBtn" disabled>
+                            <i class="fas fa-play"></i> Start Interview
+                        </button>
+                        <button class="btn btn-danger" onclick="stopInterview()" id="stopInterviewBtn" disabled>
+                            <i class="fas fa-stop"></i> Stop
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Do's and Don'ts Section -->
+                <div class="tips-section" id="tipsSection">
+                    <div class="tips-title">
+                        <i class="fas fa-lightbulb"></i> Interview Preparation Tips
+                    </div>
+                    <div class="tips-container">
+                        <div class="dos-section">
+                            <div class="section-heading">
+                                <i class="fas fa-check-circle"></i>
+                                <span>Do's - What You Should Do</span>
+                            </div>
+                            <ul class="tips-list dos-list">
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Wear clean, professional attire (formal shirt/blazer)</span>
+                                    <span class="tip-badge">Essential</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Keep your hair neat and well-groomed</span>
+                                    <span class="tip-badge">Important</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Maintain good posture - sit straight</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Look directly at the camera (eye contact)</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Ensure proper lighting on your face</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Keep background clean and professional</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Smile naturally and show confidence</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Speak clearly at moderate pace</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Use hand gestures naturally while speaking</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-check"></i>
+                                    <span>Test audio and video before starting</span>
+                                    <span class="tip-badge important">Critical</span>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div class="donts-section">
+                            <div class="section-heading">
+                                <i class="fas fa-times-circle"></i>
+                                <span>Don'ts - What to Avoid</span>
+                            </div>
+                            <ul class="tips-list donts-list">
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Don't wear casual clothes (t-shirts, hoodies)</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Avoid messy or uncombed hair</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Don't slouch or lean back in chair</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Avoid looking away from camera</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Don't sit with dark background or backlight</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Avoid noisy or cluttered background</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Don't frown or look too serious</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Avoid speaking too fast or too slow</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Don't fidget or touch face repeatedly</span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-times"></i>
+                                    <span>Avoid interruptions or background noise</span>
+                                    <span class="tip-badge important">Critical</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emotion Detection Display -->
+                <div class="emotion-display" id="emotionDisplay" style="display: none;">
+                    <div class="emotion-item">
+                        <i class="fas fa-smile"></i>
+                        <div class="emotion-label">Happy</div>
+                        <div class="emotion-value" id="happyValue">0%</div>
+                        <div class="emotion-bar">
+                            <div class="emotion-fill happy" id="happyBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="emotion-item">
+                        <i class="fas fa-frown"></i>
+                        <div class="emotion-label">Sad</div>
+                        <div class="emotion-value" id="sadValue">0%</div>
+                        <div class="emotion-bar">
+                            <div class="emotion-fill sad" id="sadBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="emotion-item">
+                        <i class="fas fa-tired"></i>
+                        <div class="emotion-label">Nervous</div>
+                        <div class="emotion-value" id="nervousValue">0%</div>
+                        <div class="emotion-bar">
+                            <div class="emotion-fill nervous" id="nervousBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Question Display -->
+                <div id="currentQuestionContainer" style="display: none;" class="current-question">
+                    <div id="currentQuestionText"></div>
+                    <div id="listeningIndicator" class="listening-indicator" style="display: none;">
+                        <i class="fas fa-microphone"></i>
+                        <span>Listening to your answer...</span>
+                    </div>
+                    <div id="answerPreview" class="answer-preview" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results" class="results-section" style="display: none;">
+        <div class="container">
+            <div class="results-header">
+                <h2>Interview Results</h2>
+                <button class="btn btn-outline" onclick="downloadReport()">
+                    <i class="fas fa-download"></i> Download Report
+                </button>
+            </div>
+            <div class="results-grid">
+                <div class="score-card overall">
+                    <h3>Overall Score</h3>
+                    <div class="score-circle" id="overallScore">0%</div>
+                </div>
+                <div class="score-card">
+                    <h3>Questions Answered</h3>
+                    <div class="score-number" id="questionsAnswered">0/0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Duration</h3>
+                    <div class="score-number" id="interviewDuration">0 min</div>
+                </div>
+            </div>
+            
+            <div class="questions-breakdown">
+                <h3>Question Breakdown</h3>
+                <div class="questions-list" id="questionsList">
+                    <!-- Questions will be dynamically added here -->
+                </div>
+            </div>
+            
+            <div class="assessment">
+                <h3>Performance Assessment</h3>
+                <div class="assessment-card" id="assessment">
+                    <p class="assessment-text"></p>
+                    <p class="recommendation-text"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="testimonials">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">What Our Users Say</h2>
+                <p class="section-subtitle">Join thousands of successful job seekers</p>
+            </div>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <div class="testimonial-content">
+                        <i class="fas fa-quote-left"></i>
+                        <p>"This AI interview system helped me prepare for my dream job at Google. The feedback was incredibly accurate and the practice sessions were invaluable."</p>
+                    </div>
+                    <div class="testimonial-author">
+                        <img src="https://images.unsplash.com/photo-1494790108777-466d2a3b7b3a?ixlib=rb-1.2.1&auto=format&fit=crop&w=334&q=80" alt="Sarah Johnson">
+                        <div>
+                            <h4>Sarah Johnson</h4>
+                            <p>Software Engineer at Google</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-content">
+                        <i class="fas fa-quote-left"></i>
+                        <p>"The personalized questions based on my resume were spot-on. I felt much more confident after practicing and landed a position at Microsoft."</p>
+                    </div>
+                    <div class="testimonial-author">
+                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&auto=format&fit=crop&w=334&q=80" alt="Michael Chen">
+                        <div>
+                            <h4>Michael Chen</h4>
+                            <p>Product Manager at Microsoft</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-content">
+                        <i class="fas fa-quote-left"></i>
+                        <p>"The voice analysis and engagement tracking gave me insights I never had before. Highly recommended for anyone preparing for technical interviews."</p>
+                    </div>
+                    <div class="testimonial-author">
+                        <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-1.2.1&auto=format&fit=crop&w=334&q=80" alt="Emily Rodriguez">
+                        <div>
+                            <h4>Emily Rodriguez</h4>
+                            <p>Data Scientist at Amazon</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="pricing">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Simple, Transparent Pricing</h2>
+                <p class="section-subtitle">Choose the plan that fits your needs</p>
+            </div>
+            <div class="pricing-grid">
+                <div class="pricing-card">
+                    <h3>Free</h3>
+                    <div class="price">$0<span>/month</span></div>
+                    <ul class="features-list">
+                        <li><i class="fas fa-check"></i> 3 Interview Sessions</li>
+                        <li><i class="fas fa-check"></i> Basic Resume Analysis</li>
+                        <li><i class="fas fa-check"></i> Voice Recording</li>
+                        <li><i class="fas fa-check"></i> Basic Feedback</li>
+                        <li class="disabled"><i class="fas fa-times"></i> Detailed Reports</li>
+                        <li class="disabled"><i class="fas fa-times"></i> Advanced Analytics</li>
+                    </ul>
+                    <button class="btn btn-outline">Get Started</button>
+                </div>
+                <div class="pricing-card popular">
+                    <div class="popular-badge">Most Popular</div>
+                    <h3>Pro</h3>
+                    <div class="price">$19<span>/month</span></div>
+                    <ul class="features-list">
+                        <li><i class="fas fa-check"></i> Unlimited Interviews</li>
+                        <li><i class="fas fa-check"></i> Advanced Resume Analysis</li>
+                        <li><i class="fas fa-check"></i> HD Voice Recording</li>
+                        <li><i class="fas fa-check"></i> Detailed Feedback</li>
+                        <li><i class="fas fa-check"></i> Comprehensive Reports</li>
+                        <li><i class="fas fa-check"></i> Face Engagement Tracking</li>
+                    </ul>
+                    <button class="btn btn-primary">Start Pro Trial</button>
+                </div>
+                <div class="pricing-card">
+                    <h3>Enterprise</h3>
+                    <div class="price">$49<span>/month</span></div>
+                    <ul class="features-list">
+                        <li><i class="fas fa-check"></i> Everything in Pro</li>
+                        <li><i class="fas fa-check"></i> Team Management</li>
+                        <li><i class="fas fa-check"></i> Custom Questions</li>
+                        <li><i class="fas fa-check"></i> API Access</li>
+                        <li><i class="fas fa-check"></i> Priority Support</li>
+                        <li><i class="fas fa-check"></i> White Labeling</li>
+                    </ul>
+                    <button class="btn btn-outline">Contact Sales</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="contact" class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>AI Interview Analyzer</h4>
+                    <p>Master your interviews with AI-powered practice and analysis. Join thousands of successful candidates who aced their interviews.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-github"></i></a>
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#pricing">Pricing</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">Blog</a></li>
+                        <li><a href="#">Tutorials</a></li>
+                        <li><a href="#">FAQ</a></li>
+                        <li><a href="#">Support</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><i class="fas fa-envelope"></i> support@aiinterview.com</li>
+                        <li><i class="fas fa-phone"></i> +1 (555) 123-4567</li>
+                        <li><i class="fas fa-map-marker"></i> San Francisco, CA</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 AI Interview Analyzer. All rights reserved.</p>
+                <div class="footer-legal">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Cookie Policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('loginModal')">&times;</span>
+            <h2>Login to Your Account</h2>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Login</button>
+            </form>
+            <p class="modal-footer">Don't have an account? <a href="#" onclick="showRegisterModal()">Sign Up</a></p>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div class="modal" id="registerModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('registerModal')">&times;</span>
+            <h2>Create Your Account</h2>
+            <form onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label for="reg-name">Full Name</label>
+                    <input type="text" id="reg-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Email</label>
+                    <input type="email" id="reg-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-confirm">Confirm Password</label>
+                    <input type="password" id="reg-confirm" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Sign Up</button>
+            </form>
+            <p class="modal-footer">Already have an account? <a href="#" onclick="showLoginModal()">Login</a></p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let cameraStream = null;
+        let selectedFile = null;
+        let interviewActive = false;
+        let currentQuestionIndex = 0;
+        let totalQuestions = 0;
+        let interviewResults = null;
+        let resumeContent = '';
+        let generatedQuestions = [];
+        let userAnswers = [];
+        let recognition = null;
+        let isListening = false;
+        let currentAnswer = '';
+        let answerTimeout = null;
+        
+        // Emotion detection variables
+        let emotionModel = null;
+        let emotionInterval = null;
+        let emotionHistory = {
+            happy: [],
+            sad: [],
+            nervous: []
+        };
+
+        // Sample resume data
+        const sampleResume = `John Doe - Software Engineer
+
+SKILLS:
+Python, Java, JavaScript, React, Node.js, SQL, Git, AWS
+
+EXPERIENCE:
+5 years of software development
+Senior Developer at Tech Corp (2020-2024)
+- Led development of 3 major projects
+- Managed team of 5 developers
+
+EDUCATION:
+B.Tech in Computer Science, Stanford University, 2020
+
+PROJECTS:
+E-commerce Platform - Built with React and Node.js
+AI Chatbot - Python and TensorFlow
+Data Analytics Dashboard`;
+
+        // Load emotion detection model
+        async function loadEmotionModel() {
+            try {
+                // Using a pre-trained model for emotion detection
+                // This is a simplified version - in production, use a proper emotion detection model
+                emotionModel = await tf.loadLayersModel('https://storage.googleapis.com/tfjs-models/tfjs/mobilenet_v1_0.25_224/model.json');
+                console.log('Emotion detection model loaded');
+            } catch (error) {
+                console.log('Using simplified emotion detection');
+                // Fallback to simplified detection
+                emotionModel = 'simplified';
+            }
+        }
+
+        // Simplified emotion detection based on facial landmarks
+        function detectEmotions(videoElement) {
+            if (!videoElement || videoElement.readyState !== 4) return;
+            
+            try {
+                // Create canvas to capture frame
+                const canvas = document.createElement('canvas');
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                
+                // Simplified emotion detection logic
+                // In production, use a proper ML model
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                
+                // Calculate average pixel brightness (very simplified)
+                let totalBrightness = 0;
+                for (let i = 0; i < imageData.data.length; i += 4) {
+                    totalBrightness += (imageData.data[i] + imageData.data[i+1] + imageData.data[i+2]) / 3;
+                }
+                const avgBrightness = totalBrightness / (imageData.data.length / 4);
+                
+                // Simulate emotion percentages based on brightness and time
+                // This is just for demonstration - replace with actual ML model
+                const time = Date.now() / 1000;
+                const happyBase = Math.sin(time * 0.5) * 30 + 50;
+                const sadBase = Math.sin(time * 0.3) * 20 + 20;
+                const nervousBase = Math.sin(time * 0.8) * 25 + 30;
+                
+                // Normalize to percentages
+                const total = happyBase + sadBase + nervousBase;
+                const happy = Math.min(100, Math.max(0, (happyBase / total) * 100));
+                const sad = Math.min(100, Math.max(0, (sadBase / total) * 100));
+                const nervous = Math.min(100, Math.max(0, (nervousBase / total) * 100));
+                
+                // Update emotion history
+                emotionHistory.happy.push(happy);
+                emotionHistory.sad.push(sad);
+                emotionHistory.nervous.push(nervous);
+                
+                // Keep only last 30 readings
+                if (emotionHistory.happy.length > 30) emotionHistory.happy.shift();
+                if (emotionHistory.sad.length > 30) emotionHistory.sad.shift();
+                if (emotionHistory.nervous.length > 30) emotionHistory.nervous.shift();
+                
+                // Calculate averages for smoother display
+                const avgHappy = emotionHistory.happy.reduce((a, b) => a + b, 0) / emotionHistory.happy.length;
+                const avgSad = emotionHistory.sad.reduce((a, b) => a + b, 0) / emotionHistory.sad.length;
+                const avgNervous = emotionHistory.nervous.reduce((a, b) => a + b, 0) / emotionHistory.nervous.length;
+                
+                // Update UI
+                updateEmotionDisplay(avgHappy, avgSad, avgNervous);
+                
+            } catch (error) {
+                console.error('Emotion detection error:', error);
+            }
+        }
+
+        // Update emotion display in UI
+        function updateEmotionDisplay(happy, sad, nervous) {
+            document.getElementById('happyValue').textContent = `${Math.round(happy)}%`;
+            document.getElementById('sadValue').textContent = `${Math.round(sad)}%`;
+            document.getElementById('nervousValue').textContent = `${Math.round(nervous)}%`;
+            
+            document.getElementById('happyBar').style.width = `${happy}%`;
+            document.getElementById('sadBar').style.width = `${sad}%`;
+            document.getElementById('nervousBar').style.width = `${nervous}%`;
+        }
+
+        // Initialize speech recognition
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = () => {
+                    isListening = true;
+                    document.getElementById('listeningIndicator').style.display = 'flex';
+                    document.getElementById('micStatus').textContent = 'Active';
+                    document.getElementById('micStatus').className = 'status-badge success';
+                };
+
+                recognition.onend = () => {
+                    isListening = false;
+                    document.getElementById('listeningIndicator').style.display = 'none';
+                    
+                    // If interview is still active and we have an answer, process it
+                    if (interviewActive && currentAnswer.trim()) {
+                        processAnswer();
+                    }
+                };
+
+                recognition.onresult = (event) => {
+                    let interimTranscript = '';
+                    let finalTranscript = '';
+
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) {
+                            finalTranscript += transcript;
+                        } else {
+                            interimTranscript += transcript;
+                        }
+                    }
+
+                    if (finalTranscript) {
+                        currentAnswer += ' ' + finalTranscript;
+                    }
+
+                    // Update preview
+                    const preview = document.getElementById('answerPreview');
+                    preview.style.display = 'block';
+                    preview.textContent = currentAnswer || interimTranscript || 'Listening...';
+                    
+                    // Clear previous timeout
+                    if (answerTimeout) {
+                        clearTimeout(answerTimeout);
+                    }
+                    
+                    // Set timeout to auto-process after silence (2 seconds)
+                    answerTimeout = setTimeout(() => {
+                        if (currentAnswer.trim() && interviewActive) {
+                            recognition.stop();
+                        }
+                    }, 2000);
+                };
+            } else {
+                console.warn('Speech recognition not supported');
+                alert('Your browser does not support speech recognition. Please use Chrome or Edge for best experience.');
+            }
+        }
+
+        // Generate questions based on resume
+        function generateQuestions(resume) {
+            const skills = extractSkills(resume);
+            const experience = extractExperience(resume);
+            const projects = extractProjects(resume);
+            
+            const questions = [
+                "Tell me about yourself and your background.",
+                `I see you have experience with ${skills.slice(0, 3).join(', ')}. Can you tell me about your most challenging project using these technologies?`,
+                `Describe your role at ${experience.company || 'your previous company'} and your key achievements.`,
+                `What interests you most about ${skills[0] || 'software development'} and how do you stay updated with the latest trends?`,
+                `Tell me about a difficult problem you solved in one of your projects.`,
+                `How do you handle working in a team environment? Give me a specific example.`,
+                `Where do you see yourself professionally in the next 3-5 years?`,
+                `Why should we hire you for this position?`
+            ];
+            
+            return questions;
+        }
+
+        // Extract skills from resume
+        function extractSkills(resume) {
+            const skills = [];
+            const skillKeywords = ['Python', 'Java', 'JavaScript', 'React', 'Node.js', 'SQL', 'Git', 'AWS', 
+                                 'HTML', 'CSS', 'C++', 'Ruby', 'PHP', 'MongoDB', 'Docker', 'Kubernetes'];
+            
+            skillKeywords.forEach(skill => {
+                if (resume.toLowerCase().includes(skill.toLowerCase())) {
+                    skills.push(skill);
+                }
+            });
+            
+            return skills.length > 0 ? skills : ['Python', 'JavaScript', 'React'];
+        }
+
+        // Extract experience from resume
+        function extractExperience(resume) {
+            const experience = {
+                years: 0,
+                company: 'Tech Corp',
+                role: 'Developer'
+            };
+            
+            const yearsMatch = resume.match(/(\d+)\s*years?/i);
+            if (yearsMatch) {
+                experience.years = parseInt(yearsMatch[1]);
+            }
+            
+            const companyMatch = resume.match(/at\s+([A-Za-z\s]+)/i);
+            if (companyMatch) {
+                experience.company = companyMatch[1].trim();
+            }
+            
+            return experience;
+        }
+
+        // Extract projects from resume
+        function extractProjects(resume) {
+            const projects = [];
+            const lines = resume.split('\n');
+            let inProjects = false;
+            
+            lines.forEach(line => {
+                if (line.toLowerCase().includes('project')) {
+                    inProjects = true;
+                } else if (inProjects && line.trim() && !line.toLowerCase().includes('experience')) {
+                    projects.push(line.trim());
+                }
+            });
+            
+            return projects.length > 0 ? projects : ['E-commerce Platform', 'AI Chatbot'];
+        }
+
+        // Evaluate answer and give score
+        function evaluateAnswer(question, answer) {
+            // Sophisticated scoring algorithm
+            let score = 0;
+            const answerLength = answer.length;
+            const words = answer.split(' ').length;
+            const hasDetails = answerLength > 50;
+            const hasStructure = answer.includes('first') || answer.includes('then') || answer.includes('finally') ||
+                                answer.includes('because') || answer.includes('therefore') || answer.includes('however');
+            const hasKeywords = extractKeywords(question).some(keyword => 
+                answer.toLowerCase().includes(keyword.toLowerCase())
+            );
+            
+            // Length score (30%)
+            if (words < 10) score += 10;
+            else if (words < 20) score += 20;
+            else if (words < 30) score += 25;
+            else score += 30;
+            
+            // Detail score (30%)
+            if (hasDetails) score += 30;
+            else score += 15;
+            
+            // Structure score (20%)
+            if (hasStructure) score += 20;
+            else score += 10;
+            
+            // Relevance score (20%)
+            if (hasKeywords) score += 20;
+            else score += 10;
+            
+            return Math.min(100, Math.max(0, score));
+        }
+
+        // Extract keywords from question
+        function extractKeywords(question) {
+            const commonWords = ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 
+                               'of', 'with', 'by', 'from', 'up', 'about', 'into', 'through', 'during'];
+            return question.toLowerCase()
+                .replace(/[^\w\s]/g, '')
+                .split(' ')
+                .filter(word => word.length > 3 && !commonWords.includes(word));
+        }
+
+        // Generate feedback based on answer
+        function generateFeedback(question, answer, score) {
+            if (score >= 80) {
+                return "Excellent answer! You provided specific details and structured your response well.";
+            } else if (score >= 60) {
+                return "Good answer, but could use more specific examples and better structure.";
+            } else {
+                return "Your answer needs more detail. Try to provide specific examples and explain your thought process.";
+            }
+        }
+
+        // Navigation scroll effect
+        window.addEventListener('scroll', () => {
+            const navbar = document.querySelector('.navbar');
+            if (window.scrollY > 50) {
+                navbar.style.background = 'rgba(255, 255, 255, 0.98)';
+                navbar.style.boxShadow = '0 2px 20px rgba(0, 0, 0, 0.1)';
+            } else {
+                navbar.style.background = 'rgba(255, 255, 255, 0.95)';
+                navbar.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.1)';
+            }
+        });
+
+        // Smooth scroll for navigation links
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href');
+                if (targetId === '#home') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        targetElement.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+                
+                // Update active link
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+            });
+        });
+
+        // File input handling
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('File size must be less than 5MB');
+                    return;
+                }
+                
+                selectedFile = file;
+                document.getElementById('fileInfo').style.display = 'block';
+                document.getElementById('fileName').textContent = `Selected: ${file.name}`;
+                document.getElementById('resumeStatus').textContent = 'Loaded';
+                document.getElementById('resumeStatus').className = 'status-badge success';
+                document.getElementById('startInterviewBtn').disabled = false;
+                
+                // Read file content
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    resumeContent = e.target.result;
+                    console.log('Resume loaded:', resumeContent.substring(0, 100) + '...');
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Drag and drop handling
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--secondary)';
+            uploadArea.style.background = 'rgba(99, 102, 241, 0.05)';
+        });
+
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--primary)';
+            uploadArea.style.background = 'transparent';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--primary)';
+            uploadArea.style.background = 'transparent';
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.txt')) {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('File size must be less than 5MB');
+                    return;
+                }
+                
+                selectedFile = file;
+                document.getElementById('fileInfo').style.display = 'block';
+                document.getElementById('fileName').textContent = `Selected: ${file.name}`;
+                document.getElementById('resumeStatus').textContent = 'Loaded';
+                document.getElementById('resumeStatus').className = 'status-badge success';
+                document.getElementById('startInterviewBtn').disabled = false;
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    resumeContent = e.target.result;
+                };
+                reader.readAsText(file);
+            } else {
+                alert('Please upload a .txt file');
+            }
+        });
+
+        // Camera functions
+        async function startCamera() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                const videoElement = document.getElementById('cameraFeed');
+                videoElement.srcObject = cameraStream;
+                videoElement.style.display = 'block';
+                document.getElementById('cameraPlaceholder').style.display = 'none';
+                document.getElementById('cameraStatus').textContent = 'Active';
+                document.getElementById('cameraStatus').className = 'status-badge success';
+                document.getElementById('micStatus').textContent = 'Active';
+                document.getElementById('micStatus').className = 'status-badge success';
+                
+                // Show emotion display
+                document.getElementById('emotionDisplay').style.display = 'flex';
+                
+                // Load emotion detection model
+                await loadEmotionModel();
+                
+                // Start emotion detection interval
+                if (emotionInterval) clearInterval(emotionInterval);
+                emotionInterval = setInterval(() => {
+                    detectEmotions(videoElement);
+                }, 500);
+                
+                // Initialize speech recognition
+                initSpeechRecognition();
+            } catch (error) {
+                console.error('Camera error:', error);
+                alert('Could not access camera. Please ensure camera permissions are granted.');
+            }
+        }
+
+        window.startCamera = startCamera;
+
+        // Load sample resume
+        window.loadSampleResume = () => {
+            selectedFile = new File([sampleResume], 'sample_resume.txt', { type: 'text/plain' });
+            resumeContent = sampleResume;
+            document.getElementById('fileInfo').style.display = 'block';
+            document.getElementById('fileName').textContent = 'Loaded: sample_resume.txt';
+            document.getElementById('resumeStatus').textContent = 'Loaded';
+            document.getElementById('resumeStatus').className = 'status-badge success';
+            document.getElementById('startInterviewBtn').disabled = false;
+            console.log('Sample resume loaded');
+        };
+
+        // Load resume (simulate API call)
+        window.loadResume = () => {
+            if (!selectedFile) {
+                alert('Please select a file first');
+                return;
+            }
+            
+            document.getElementById('loadResumeBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+            document.getElementById('loadResumeBtn').disabled = true;
+            
+            // Simulate API call
+            setTimeout(() => {
+                document.getElementById('loadResumeBtn').innerHTML = '<i class="fas fa-check"></i> Loaded';
+                document.getElementById('loadResumeBtn').className = 'btn btn-success';
+                document.getElementById('interviewStatus').textContent = 'Ready';
+                document.getElementById('interviewStatus').className = 'status-badge success';
+                console.log('Resume processed successfully');
+            }, 2000);
+        };
+
+        // Start interview session
+        window.startInterviewSession = () => {
+            if (!selectedFile) {
+                alert('Please load a resume first');
+                return;
+            }
+            
+            if (!cameraStream) {
+                alert('Please start the camera first');
+                return;
+            }
+            
+            // Generate questions based on resume
+            generatedQuestions = generateQuestions(resumeContent);
+            totalQuestions = generatedQuestions.length;
+            currentQuestionIndex = 0;
+            userAnswers = [];
+            interviewActive = true;
+            
+            document.getElementById('startInterviewBtn').disabled = true;
+            document.getElementById('stopInterviewBtn').disabled = false;
+            document.getElementById('interviewStatus').textContent = 'In Progress';
+            document.getElementById('interviewStatus').className = 'status-badge warning';
+            document.getElementById('currentQuestionContainer').style.display = 'block';
+            
+            // Start with first question
+            askNextQuestion();
+        };
+
+        // Ask next question
+        function askNextQuestion() {
+            if (!interviewActive || currentQuestionIndex >= totalQuestions) {
+                endInterview();
+                return;
+            }
+            
+            const question = generatedQuestions[currentQuestionIndex];
+            document.getElementById('currentQuestionText').textContent = `Q${currentQuestionIndex + 1}: ${question}`;
+            
+            // Reset for new answer
+            currentAnswer = '';
+            document.getElementById('answerPreview').style.display = 'none';
+            
+            // Start listening
+            if (recognition && !isListening) {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.log('Recognition already started');
+                }
+            }
+        }
+
+        // Process the current answer
+        function processAnswer() {
+            if (!interviewActive) return;
+            
+            const question = generatedQuestions[currentQuestionIndex];
+            const answer = currentAnswer.trim();
+            
+            // Evaluate answer
+            const score = evaluateAnswer(question, answer);
+            const feedback = generateFeedback(question, answer, score);
+            
+            // Add emotion data to answer
+            const avgEmotions = {
+                happy: emotionHistory.happy.reduce((a, b) => a + b, 0) / emotionHistory.happy.length || 0,
+                sad: emotionHistory.sad.reduce((a, b) => a + b, 0) / emotionHistory.sad.length || 0,
+                nervous: emotionHistory.nervous.reduce((a, b) => a + b, 0) / emotionHistory.nervous.length || 0
+            };
+            
+            // Store answer
+            userAnswers.push({
+                question: question,
+                answer: answer,
+                score: score,
+                feedback: feedback,
+                emotions: avgEmotions
+            });
+            
+            console.log(`Question ${currentQuestionIndex + 1} answered with score: ${score}%`);
+            
+            // Move to next question
+            currentQuestionIndex++;
+            
+            // Clear current answer for next question
+            currentAnswer = '';
+            document.getElementById('answerPreview').style.display = 'none';
+            
+            // Ask next question after a short delay
+            setTimeout(() => {
+                if (interviewActive) {
+                    if (currentQuestionIndex < totalQuestions) {
+                        askNextQuestion();
+                    } else {
+                        endInterview();
+                    }
+                }
+            }, 1500);
+        }
+
+        // Stop interview
+        window.stopInterview = () => {
+            if (recognition && isListening) {
+                recognition.stop();
+            }
+            
+            interviewActive = false;
+            document.getElementById('startInterviewBtn').disabled = false;
+            document.getElementById('stopInterviewBtn').disabled = true;
+            document.getElementById('interviewStatus').textContent = 'Stopped';
+            document.getElementById('interviewStatus').className = 'status-badge danger';
+            document.getElementById('currentQuestionContainer').style.display = 'none';
+        };
+
+        // End interview and show results
+        function endInterview() {
+            if (recognition && isListening) {
+                recognition.stop();
+            }
+            
+            if (emotionInterval) {
+                clearInterval(emotionInterval);
+            }
+            
+            interviewActive = false;
+            document.getElementById('stopInterviewBtn').disabled = true;
+            document.getElementById('interviewStatus').textContent = 'Completed';
+            document.getElementById('interviewStatus').className = 'status-badge success';
+            document.getElementById('currentQuestionContainer').style.display = 'none';
+            
+            // Calculate results
+            const totalScore = userAnswers.reduce((sum, answer) => sum + answer.score, 0);
+            const overallScore = Math.round(totalScore / userAnswers.length);
+            
+            // Calculate average emotions
+            const avgHappy = userAnswers.reduce((sum, a) => sum + (a.emotions?.happy || 0), 0) / userAnswers.length;
+            const avgSad = userAnswers.reduce((sum, a) => sum + (a.emotions?.sad || 0), 0) / userAnswers.length;
+            const avgNervous = userAnswers.reduce((sum, a) => sum + (a.emotions?.nervous || 0), 0) / userAnswers.length;
+            
+            interviewResults = {
+                overallScore: overallScore,
+                questionsAnswered: userAnswers.length,
+                totalQuestions: totalQuestions,
+                duration: Math.round(userAnswers.length * 2.5),
+                questions: userAnswers,
+                emotions: {
+                    happy: avgHappy,
+                    sad: avgSad,
+                    nervous: avgNervous
+                }
+            };
+            
+            showResults();
+        }
+
+        // Show results
+        function showResults() {
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('overallScore').textContent = `${interviewResults.overallScore}%`;
+            document.getElementById('questionsAnswered').textContent = `${interviewResults.questionsAnswered}/${interviewResults.totalQuestions}`;
+            document.getElementById('interviewDuration').textContent = `${interviewResults.duration} min`;
+            
+            const questionsList = document.getElementById('questionsList');
+            questionsList.innerHTML = '';
+            
+            interviewResults.questions.forEach((q, i) => {
+                const questionItem = document.createElement('div');
+                questionItem.className = 'question-item';
+                questionItem.innerHTML = `
+                    <div>
+                        <strong>Q${i + 1}:</strong> ${q.question}
+                        <br>
+                        <small style="color: var(--gray);">${q.feedback}</small>
+                        <br>
+                        <small style="color: var(--primary);"><i class="fas fa-comment"></i> ${q.answer.substring(0, 100)}${q.answer.length > 100 ? '...' : ''}</small>
+                        <br>
+                        <small style="color: var(--gray);">
+                            <i class="fas fa-smile" style="color: #10b981;"></i> ${Math.round(q.emotions?.happy || 0)}% 
+                            <i class="fas fa-frown" style="color: #6366f1;"></i> ${Math.round(q.emotions?.sad || 0)}% 
+                            <i class="fas fa-tired" style="color: #f59e0b;"></i> ${Math.round(q.emotions?.nervous || 0)}%
+                        </small>
+                    </div>
+                    <div class="question-score">${q.score}%</div>
+                `;
+                questionsList.appendChild(questionItem);
+            });
+            
+            let assessment = '';
+            let recommendation = '';
+            
+            if (interviewResults.overallScore >= 80) {
+                assessment = 'EXCELLENT - Highly qualified candidate';
+                recommendation = 'Your communication skills and technical knowledge are impressive. Ready for senior positions.';
+            } else if (interviewResults.overallScore >= 60) {
+                assessment = 'GOOD - Solid candidate with good potential';
+                recommendation = 'Good performance. Focus on providing more detailed examples in your answers.';
+            } else {
+                assessment = 'NEEDS IMPROVEMENT - Keep practicing';
+                recommendation = 'Work on structuring your answers and building more confidence.';
+            }
+            
+            // Add emotion-based recommendation
+            if (interviewResults.emotions.nervous > 60) {
+                recommendation += ' You appeared nervous during the interview. Practice relaxation techniques and more mock interviews to build confidence.';
+            } else if (interviewResults.emotions.happy > 70) {
+                recommendation += ' Your positive demeanor is excellent! Maintain this confidence in real interviews.';
+            }
+            
+            document.querySelector('#assessment .assessment-text').textContent = assessment;
+            document.querySelector('#assessment .recommendation-text').textContent = recommendation;
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Download report
+        window.downloadReport = () => {
+            if (!interviewResults) return;
+            
+            const report = `AI INTERVIEW ANALYZER - COMPREHENSIVE REPORT
+=====================================
+Date: ${new Date().toLocaleString()}
+Overall Score: ${interviewResults.overallScore}%
+Duration: ${interviewResults.duration} minutes
+
+EMOTION ANALYSIS:
+Happy: ${Math.round(interviewResults.emotions.happy)}%
+Sad: ${Math.round(interviewResults.emotions.sad)}%
+Nervous: ${Math.round(interviewResults.emotions.nervous)}%
+
+QUESTION BREAKDOWN:
+${interviewResults.questions.map((q, i) => `
+Q${i + 1}: ${q.question}
+Score: ${q.score}%
+Feedback: ${q.feedback}
+Your Answer: ${q.answer}
+Emotions: Happy ${Math.round(q.emotions?.happy || 0)}%, Sad ${Math.round(q.emotions?.sad || 0)}%, Nervous ${Math.round(q.emotions?.nervous || 0)}%
+---`).join('\n')}
+
+FINAL ASSESSMENT:
+${document.querySelector('#assessment .assessment-text').textContent}
+${document.querySelector('#assessment .recommendation-text').textContent}
+`;
+            
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `interview_report_${new Date().toISOString().slice(0,10)}.txt`;
+            a.click();
+        };
+
+        // Modal functions
+        window.showLoginModal = () => {
+            document.getElementById('loginModal').classList.add('active');
+        };
+
+        window.showRegisterModal = () => {
+            document.getElementById('registerModal').classList.add('active');
+        };
+
+        window.closeModal = (modalId) => {
+            document.getElementById(modalId).classList.remove('active');
+        };
+
+        // Handle login
+        window.handleLogin = (e) => {
+            e.preventDefault();
+            alert('Login functionality would connect to backend');
+            closeModal('loginModal');
+        };
+
+        // Handle register
+        window.handleRegister = (e) => {
+            e.preventDefault();
+            const password = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-confirm').value;
+            
+            if (password !== confirm) {
+                alert('Passwords do not match');
+                return;
+            }
+            
+            alert('Registration functionality would connect to backend');
+            closeModal('registerModal');
+        };
+
+        // Watch demo
+        window.watchDemo = () => {
+            alert('Demo video would play here');
+        };
+
+        // Close modals when clicking outside
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('active');
+            }
+        });
+
+        // Handle escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal.active').forEach(modal => {
+                    modal.classList.remove('active');
+                });
+            }
+        });
+
+        console.log('AI Interview Analyzer frontend loaded successfully with emotion detection and Do\'s & Don\'ts!');
+    </script>
+</body>
+</html>
